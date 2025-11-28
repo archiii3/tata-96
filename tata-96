@@ -1,0 +1,230 @@
+# quickstart-repo-template
+
+**Project name:** `quickstart-repo-template`
+
+**Short description (English):**
+A minimal, ready-to-use GitHub repository template containing a small Python CLI app, a README, MIT license, .gitignore, and a GitHub Actions workflow. Use this as a starting point for new projects.
+
+---
+
+## Repository structure
+
+```
+quickstart-repo-template/
+├── README.md
+├── LICENSE
+├── .gitignore
+├── requirements.txt
+├── app/
+│   ├── __init__.py
+│   └── main.py
+├── tests/
+│   └── test_main.py
+└── .github/
+    └── workflows/
+        └── python-app.yml
+```
+
+---
+
+## README.md (content)
+
+````markdown
+# QuickStart Repo Template
+
+A minimal GitHub repository template with a tiny Python CLI app and CI workflow. Use this to bootstrap a new project quickly.
+
+## Features
+- Small Python command-line app (`app/main.py`) that demonstrates argument parsing and logging
+- Unit test example using `unittest`
+- GitHub Actions workflow that runs tests on push and pull request
+- MIT license and sensible `.gitignore`
+
+## Requirements
+- Python 3.9+
+
+## Install
+```bash
+python -m venv .venv
+source .venv/bin/activate   # on Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+````
+
+## Usage
+
+```bash
+# run the app
+python -m app.main --name Alice
+```
+
+## Tests
+
+```bash
+python -m unittest discover -v
+```
+
+## Contributing
+
+Feel free to fork, open issues and send pull requests.
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+```
+```
+
+---
+
+## LICENSE (MIT)
+
+```text
+MIT License
+
+Copyright (c) 2025 <Your Name>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+[Full MIT text omitted for brevity — include full MIT text in real repo]
+```
+
+---
+
+## .gitignore
+
+```
+__pycache__/
+*.pyc
+.venv/
+.env
+dist/
+build/
+
+```
+
+---
+
+## requirements.txt
+
+```
+# minimal dependencies for example
+pytest
+```
+
+---
+
+## app/main.py (executable module)
+
+```python
+"""Simple CLI app demonstrating argument parsing and logging."""
+import argparse
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+def create_parser():
+    parser = argparse.ArgumentParser(description="Simple greeter CLI")
+    parser.add_argument("--name", "-n", default="World", help="Name to greet")
+    parser.add_argument("--times", "-t", type=int, default=1, help="How many times to print the greeting")
+    parser.add_argument("--debug", action="store_true", help="Enable debug logging")
+    return parser
+
+
+def greet(name: str, times: int = 1):
+    """Return list of greeting lines."""
+    lines = [f"Hello, {name}!" for _ in range(times)]
+    for line in lines:
+        logger.info(line)
+    return lines
+
+
+def main(argv=None):
+    parser = create_parser()
+    args = parser.parse_args(argv)
+
+    logging.basicConfig(level=(logging.DEBUG if args.debug else logging.INFO), format="%(message)s")
+
+    logger.debug("Starting greet with args: %s", args)
+    lines = greet(args.name, args.times)
+
+    # print lines to stdout
+    for l in lines:
+        print(l)
+
+
+if __name__ == "__main__":
+    main()
+```
+
+---
+
+## tests/test_main.py
+
+```python
+import unittest
+from app.main import greet
+
+
+class TestGreet(unittest.TestCase):
+    def test_greet_single(self):
+        self.assertEqual(greet("Alice", 1), ["Hello, Alice!"])
+
+    def test_greet_multiple(self):
+        self.assertEqual(greet("Bob", 3), ["Hello, Bob!", "Hello, Bob!", "Hello, Bob!"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+---
+
+## .github/workflows/python-app.yml
+
+```yaml
+name: Python package
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [ '3.9', '3.10', '3.11' ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run tests
+        run: |
+          python -m unittest discover -v
+```
+
+---
+
+## How to use this template
+
+1. Copy files into a new GitHub repository named `quickstart-repo-template` (or rename as you like).
+2. Replace the MIT copyright holder.
+3. Customize the code and README for your project.
+
+---
+
+*If you'd like, I can also generate the files separately (one-by-one) or produce this as a zip. Tell me which format you prefer.*
