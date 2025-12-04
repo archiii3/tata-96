@@ -1,0 +1,93 @@
+# NimbusNotes
+
+NimbusNotes — a tiny, fast CLI note manager written in Python.
+
+Features:
+- Add short notes quickly
+- List notes
+- Search notes by keyword
+- Delete notes
+- Export notes to a plain text file
+
+## Install
+
+```bash
+# Clone the repo
+git clone https://github.com/your-username/NimbusNotes.git
+cd NimbusNotes
+
+# Recommended: create a virtualenv
+python -m venv .venv
+source .venv/bin/activate  # macOS / Linux
+.venv\Scripts\activate     # Windows
+
+# Install
+pip install -e .
+# Add a note
+nimbus add "Buy milk and eggs"
+
+# List notes
+nimbus list
+
+# Search notes
+nimbus search milk
+
+# Delete a note by id
+nimbus delete 2
+
+# Export all notes to file
+nimbus export notes.txt
+
+---
+
+# `LICENSE` (MIT)
+```text
+MIT License
+
+Copyright (c) 2025 Your Name
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+...
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.sqlite3
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nimbusnotes"
+version = "0.1.0"
+description = "Tiny CLI note manager"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [
+  { name = "Your Name", email = "you@example.com" }
+]
+dependencies = []
+[project.scripts]
+nimbus = "nimbusnotes.__main__:main"
+__version__ = "0.1.0"
+from pathlib import Path
+import json
+import os
+from typing import List, Dict, Any
+
+DEFAULT_PATH = Path.home() / ".nimbus_notes.json"
+
+def load_notes(path: Path = DEFAULT_PATH) -> List[Dict[str, Any]]:
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, list) else []
+
+def save_notes(notes: List[Dict[str, Any]], path: Path = DEFAULT_PATH) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(notes, ensure_ascii=False, indent=2), encoding="utf-8")
+
+def next_id(notes: List[Dict[str, Any]]) -> int:
+    if not notes:
+        return 1
+    return max(n.get("id", 0) for n in notes) + 1
