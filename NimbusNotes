@@ -39,7 +39,9 @@ nimbus delete 2
 nimbus export notes.txt
 
 ---
-
+python -m venv .venv
+source .venv/bin/activate  # macOS / Linux
+.venv\Scripts\activate     # Windows
 # `LICENSE` (MIT)
 ```text
 MIT License
