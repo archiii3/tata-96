@@ -64,6 +64,13 @@ __pycache__/
 requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
+## Install
+- Add short notes quickly
+- List notes
+- Search notes by keyword
+- Delete notes
+- Export notes to a plain text file
+
 [project]
 name = "nimbusnotes"
 version = "0.1.0"
