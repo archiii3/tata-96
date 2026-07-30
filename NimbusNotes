@@ -24,6 +24,12 @@ cd NimbusNotes
 # Export all notes to file
 nimbus export notes.txt
 
+```bash
+# Clone the repo
+git clone https://github.com/your-username/NimbusNotes.git
+cd NimbusNotes
+
+
 # Recommended: create a virtualenv
 python -m venv .venv
 source .venv/bin/activate  # macOS / Linux
