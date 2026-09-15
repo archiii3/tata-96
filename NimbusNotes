@@ -1,123 +1,222 @@
-# NimbusNotes
+#!/usr/bin/env python3
 
-NimbusNotes — a tiny, fast CLI note manager written in Python.
+"""
+FlowGuard
+---------
+A lightweight system health and resource monitoring tool.
 
 Features:
-- Add short notes quickly
-- List notes
-- Search notes by keyword
-- Delete notes
-- Export notes to a plain text file
+- CPU, RAM, disk, and network monitoring
+- Configurable warning thresholds
+- Continuous monitoring mode
+- Human-readable terminal output
+- No external dependencies except psutil
 
-## Install
-- Add short notes quickly
-- List notes
-- Search notes by keyword
-- Delete notes
-- Export notes to a plain text file
+Install dependency:
+    pip install psutil
 
-```bash
-# Clone the repo
-git clone https://github.com/your-username/NimbusNotes.git
-cd NimbusNotes
+Usage:
+    python flowguard.py
+    python flowguard.py --interval 5
+    python flowguard.py --cpu 90 --memory 85 --disk 90
+"""
 
-# Export all notes to file
-nimbus export notes.txt
-
-```bash
-# Clone the repo
-git clone https://github.com/your-username/NimbusNotes.git
-cd NimbusNotes
-
-
-# Recommended: create a virtualenv
-python -m venv .venv
-source .venv/bin/activate  # macOS / Linux
-.venv\Scripts\activate     # Windows
-
-# Install
-pip install -e .
-# Add a note
-nimbus add "Buy milk and eggs"
-
-# List notes
-nimbus list
-
-# Search notes
-nimbus search milk
-
-# Delete a note by id
-nimbus delete 2
-
-# Export all notes to file
-nimbus export notes.txt
-
----
-python -m venv .venv
-source .venv/bin/activate  # macOS / Linux
-.venv\Scripts\activate     # Windows
-# `LICENSE` (MIT)
-```text
-MIT License
-
-Copyright (c) 2025 Your Name
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-...
-__pycache__/
-*.py[cod]
-.venv/
-.env
-*.sqlite3
-[build-system]
-requires = ["setuptools", "wheel"]
-build-backend = "setuptools.build_meta"
-
-## Install
-- Add short notes quickly
-- List notes
-- Search notes by keyword
-- Delete notes
-- Export notes to a plain text file
-
-## Install
-- Add short notes quickly
-- List notes
-- Search notes by keyword
-- Delete notes
-- Export notes to a plain text file
-
-[project]
-name = "nimbusnotes"
-version = "0.1.0"
-description = "Tiny CLI note manager"
-readme = "README.md"
-requires-python = ">=3.8"
-authors = [
-  { name = "Your Name", email = "you@example.com" }
-]
-dependencies = []
-[project.scripts]
-nimbus = "nimbusnotes.__main__:main"
-__version__ = "0.1.0"
-from pathlib import Path
-import json
+import argparse
 import os
-from typing import List, Dict, Any
+import platform
+import socket
+import sys
+import time
+from datetime import datetime
 
-DEFAULT_PATH = Path.home() / ".nimbus_notes.json"
+try:
+    import psutil
+except ImportError:
+    print("Missing dependency: psutil")
+    print("Install it with: pip install psutil")
+    sys.exit(1)
 
-def load_notes(path: Path = DEFAULT_PATH) -> List[Dict[str, Any]]:
-    if not path.exists():
-        return []
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return data if isinstance(data, list) else []
 
-def save_notes(notes: List[Dict[str, Any]], path: Path = DEFAULT_PATH) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(notes, ensure_ascii=False, indent=2), encoding="utf-8")
+class FlowGuard:
+    def __init__(self, interval=3, cpu_limit=85, memory_limit=85, disk_limit=90):
+        self.interval = interval
+        self.cpu_limit = cpu_limit
+        self.memory_limit = memory_limit
+        self.disk_limit = disk_limit
 
-def next_id(notes: List[Dict[str, Any]]) -> int:
-    if not notes:
-        return 1
-    return max(n.get("id", 0) for n in notes) + 1
+    @staticmethod
+    def clear_screen():
+        os.system("cls" if os.name == "nt" else "clear")
+
+    @staticmethod
+    def get_disk_usage():
+        path = os.path.abspath(os.sep)
+        return psutil.disk_usage(path)
+
+    @staticmethod
+    def format_bytes(value):
+        units = ["B", "KB", "MB", "GB", "TB"]
+
+        for unit in units:
+            if value < 1024:
+                return f"{value:.2f} {unit}"
+            value /= 1024
+
+        return f"{value:.2f} PB"
+
+    @staticmethod
+    def status(value, limit):
+        return "WARNING" if value >= limit else "OK"
+
+    def collect_metrics(self):
+        memory = psutil.virtual_memory()
+        disk = self.get_disk_usage()
+        network = psutil.net_io_counters()
+
+        return {
+            "cpu": psutil.cpu_percent(interval=1),
+            "memory": memory.percent,
+            "memory_total": memory.total,
+            "memory_used": memory.used,
+            "disk": disk.percent,
+            "disk_total": disk.total,
+            "disk_used": disk.used,
+            "bytes_sent": network.bytes_sent,
+            "bytes_recv": network.bytes_recv,
+            "processes": len(psutil.pids()),
+            "boot_time": datetime.fromtimestamp(psutil.boot_time()),
+        }
+
+    def display(self, metrics):
+        self.clear_screen()
+
+        hostname = socket.gethostname()
+        system = f"{platform.system()} {platform.release()}"
+
+        print("=" * 64)
+        print("                         FLOWGUARD")
+        print("              Lightweight System Monitor")
+        print("=" * 64)
+
+        print(f" Hostname       : {hostname}")
+        print(f" Operating Sys  : {system}")
+        print(f" Last Updated   : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print("-" * 64)
+
+        cpu_status = self.status(metrics["cpu"], self.cpu_limit)
+        memory_status = self.status(metrics["memory"], self.memory_limit)
+        disk_status = self.status(metrics["disk"], self.disk_limit)
+
+        print(
+            f" CPU Usage      : {metrics['cpu']:6.2f}% "
+            f"[{cpu_status}]"
+        )
+
+        print(
+            f" Memory Usage   : {metrics['memory']:6.2f}% "
+            f"({self.format_bytes(metrics['memory_used'])} / "
+            f"{self.format_bytes(metrics['memory_total'])}) "
+            f"[{memory_status}]"
+        )
+
+        print(
+            f" Disk Usage     : {metrics['disk']:6.2f}% "
+            f"({self.format_bytes(metrics['disk_used'])} / "
+            f"{self.format_bytes(metrics['disk_total'])}) "
+            f"[{disk_status}]"
+        )
+
+        print(f" Active Process : {metrics['processes']}")
+        print(f" Network Sent   : {self.format_bytes(metrics['bytes_sent'])}")
+        print(f" Network Recv   : {self.format_bytes(metrics['bytes_recv'])}")
+        print(f" System Boot    : {metrics['boot_time']}")
+
+        print("-" * 64)
+
+        warnings = []
+
+        if metrics["cpu"] >= self.cpu_limit:
+            warnings.append(f"CPU usage exceeded {self.cpu_limit}%")
+
+        if metrics["memory"] >= self.memory_limit:
+            warnings.append(f"Memory usage exceeded {self.memory_limit}%")
+
+        if metrics["disk"] >= self.disk_limit:
+            warnings.append(f"Disk usage exceeded {self.disk_limit}%")
+
+        if warnings:
+            print(" ALERTS:")
+            for warning in warnings:
+                print(f"  - {warning}")
+        else:
+            print(" SYSTEM STATUS: All monitored resources are within limits.")
+
+        print("-" * 64)
+        print(" Press Ctrl+C to stop monitoring")
+        print("=" * 64)
+
+    def run(self):
+        print("Starting FlowGuard...")
+
+        try:
+            while True:
+                metrics = self.collect_metrics()
+                self.display(metrics)
+                time.sleep(self.interval)
+
+        except KeyboardInterrupt:
+            print("\n\nFlowGuard stopped safely.")
+            sys.exit(0)
+
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        description="FlowGuard - Lightweight system monitoring tool"
+    )
+
+    parser.add_argument(
+        "--interval",
+        type=int,
+        default=3,
+        help="Refresh interval in seconds (default: 3)"
+    )
+
+    parser.add_argument(
+        "--cpu",
+        type=float,
+        default=85,
+        help="CPU warning threshold (default: 85)"
+    )
+
+    parser.add_argument(
+        "--memory",
+        type=float,
+        default=85,
+        help="Memory warning threshold (default: 85)"
+    )
+
+    parser.add_argument(
+        "--disk",
+        type=float,
+        default=90,
+        help="Disk warning threshold (default: 90)"
+    )
+
+    return parser.parse_args()
+
+
+def main():
+    args = parse_arguments()
+
+    monitor = FlowGuard(
+        interval=args.interval,
+        cpu_limit=args.cpu,
+        memory_limit=args.memory,
+        disk_limit=args.disk
+    )
+
+    monitor.run()
+
+
+if __name__ == "__main__":
+    main()
